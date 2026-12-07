@@ -1,6 +1,0 @@
-main(): int {
-  volatile qs : QS := QS()
-  volatile r : int := qs.Start(10)
-  print(r)
-  return 0
-}

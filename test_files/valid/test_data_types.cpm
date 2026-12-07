@@ -1,0 +1,12 @@
+{
+    volatile result1 : float := 2.5
+    volatile result2 : int := 3
+    volatile result3 : boolean := true
+    result4 : boolean := false
+    result5 : float := true
+
+    volatile v : int
+    v := 5
+
+    data : int[] := int[3, 1, false, 1, 5]
+}

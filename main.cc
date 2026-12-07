@@ -1,5 +1,8 @@
 #include <iostream>
-#include "parser.tab.hh"
+#include "syntax_analysis/parser.tab.hh"
+#include "semantic_analysis/semantic_analysis.h"
+#include "intermediate_representation/IR.hpp"
+#include "code_generation/codeGen.hpp"
 
 extern Node *root;
 extern FILE *yyin;
@@ -14,6 +17,7 @@ enum errCodes
 	SYNTAX_ERROR = 2,
 	AST_ERROR = 3,
 	SEMANTIC_ERROR = 4,
+	CODE_GENERATION_ERROR = 5,
 	SEGMENTATION_FAULT = 139
 };
 
@@ -42,7 +46,14 @@ int main(int argc, char **argv)
 			return 1;
 		}
 	}
-	//
+	bool assembly = false;
+	if (argc > 2) {
+		if (std::string(argv[2]) != "--asm") {
+			std::cerr << "Usage: ./compiler source.cpm [--asm]" << std::endl;
+			return 1;
+		}
+		assembly = true;
+	}
 	if (USE_LEX_ONLY)
 		yylex();
 	else
@@ -59,15 +70,39 @@ int main(int argc, char **argv)
 			printf("\nThe compiler successfuly generated a syntax tree for the given input! \n");
 
 			printf("\nPrint Tree:  \n");
-			try
-			{
+
+			try {
 				root->print_tree();
 				root->generate_tree();
 			}
-			catch (...)
-			{
-				errCode = errCodes::AST_ERROR;
+			catch (const std::exception& error) {
+				std::cerr << "AST error: " << error.what() << std::endl;
+				return errCodes::AST_ERROR;
 			}
+
+			try {
+				SemanticAnalysis semanticAnalysis;
+				semanticAnalysis.run(root);
+			}
+			catch (const std::exception& error) {
+				std::cerr << "Semantic error: " << error.what() << std::endl;
+				return errCodes::SEMANTIC_ERROR;
+			}
+
+			printf("\nThe compiler successfuly generated a semantic analysis for the given input! \n");
+
+			try {
+				IR ir;
+				ir.generate(root);
+				ir.generateCFG();
+				codeGen generator;
+				generator.generateCode(ir, assembly);
+				std::cout << "Generated intermediate_representation/cfg.dot and code_generation/codeGenOut.cpp. Run make program and ./execution/output." << std::endl;
+			} catch (const std::exception& error) {
+				std::cerr << "Code generation error: " << error.what() << std::endl;
+				return errCodes::CODE_GENERATION_ERROR;
+			}
+
 		}
 	}
 

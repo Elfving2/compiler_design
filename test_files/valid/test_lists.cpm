@@ -1,0 +1,2 @@
+volatile a: int[] := int[1, 2, 3]
+
